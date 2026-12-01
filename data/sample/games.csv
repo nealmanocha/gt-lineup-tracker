@@ -1,0 +1,29 @@
+game_id,opponent,game_date,opp_style
+2026-11-04_NorthFlorida,North Florida,2026-11-04,perimeter
+2026-11-08_Mercer,Mercer,2026-11-08,balanced
+2026-11-12_Charleston,Charleston,2026-11-12,perimeter
+2026-11-16_Georgia,Georgia,2026-11-16,interior
+2026-11-20_Syracuse,Syracuse,2026-11-20,balanced
+2026-11-24_Clemson,Clemson,2026-11-24,interior
+2026-11-28_Louisville,Louisville,2026-11-28,balanced
+2026-12-02_Virginia,Virginia,2026-12-02,halfcourt
+2026-12-06_WakeForest,Wake Forest,2026-12-06,perimeter
+2026-12-10_FloridaState,Florida State,2026-12-10,balanced
+2026-12-14_NotreDame,Notre Dame,2026-12-14,perimeter
+2026-12-18_NCState,NC State,2026-12-18,interior
+2026-12-22_Miami,Miami,2026-12-22,perimeter
+2026-12-26_Duke,Duke,2026-12-26,interior
+2026-12-30_Syracuse,Syracuse,2026-12-30,balanced
+2027-01-03_Clemson,Clemson,2027-01-03,interior
+2027-01-07_Louisville,Louisville,2027-01-07,balanced
+2027-01-11_Virginia,Virginia,2027-01-11,halfcourt
+2027-01-15_WakeForest,Wake Forest,2027-01-15,perimeter
+2027-01-19_FloridaState,Florida State,2027-01-19,balanced
+2027-01-23_NotreDame,Notre Dame,2027-01-23,perimeter
+2027-01-27_NCState,NC State,2027-01-27,interior
+2027-01-31_Miami,Miami,2027-01-31,perimeter
+2027-02-04_Duke,Duke,2027-02-04,interior
+2027-02-08_NorthFlorida,North Florida,2027-02-08,perimeter
+2027-02-12_Mercer,Mercer,2027-02-12,balanced
+2027-02-16_Charleston,Charleston,2027-02-16,perimeter
+2027-02-20_Georgia,Georgia,2027-02-20,interior

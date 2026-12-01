@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "lineup-lab",
+      "runtimeExecutable": ".venv/bin/python",
+      "runtimeArgs": ["-m", "lineup_tracker.cli", "serve", "--port", "8765"],
+      "port": 8765
+    }
+  ]
+}

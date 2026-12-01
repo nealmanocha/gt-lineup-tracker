@@ -1,0 +1,16 @@
+game_id,game_date,opponent,period,clock,team,event_type,player,points,assist,shot_zone,shot_x,shot_y,ft_num,ft_of,opp_defense,play_type,def_grade,lineup
+2026-11-04_UNF,2026-11-04,North Florida,1,20:00,,period_start,,,,,,,,,,,,Player One;Player Two;Player Three;Player Four;Player Five
+2026-11-04_UNF,2026-11-04,North Florida,1,20:00,OPP,scheme_change,,,,,,,,,man_drop,,,
+2026-11-04_UNF,2026-11-04,North Florida,1,19:41,GT,shot_made,Player One,3,Player Two,above_break3,-8.5,21.3,,,,,,
+2026-11-04_UNF,2026-11-04,North Florida,1,19:20,OPP,shot_missed,,2,,paint,2.1,6.0,,,,,,
+2026-11-04_UNF,2026-11-04,North Florida,1,19:20,GT,def_tag,Player Five,,,,,,,,,,0.8,
+2026-11-04_UNF,2026-11-04,North Florida,1,19:18,GT,rebound_def,Player Five,,,,,,,,,,,
+2026-11-04_UNF,2026-11-04,North Florida,1,18:55,OPP,foul,,,,,,,,,,,,
+2026-11-04_UNF,2026-11-04,North Florida,1,18:55,GT,ft_made,Player Two,1,,,,,1,2,,,,
+2026-11-04_UNF,2026-11-04,North Florida,1,18:55,GT,ft_missed,Player Two,,,,,,2,2,,,,
+2026-11-04_UNF,2026-11-04,North Florida,1,18:55,OPP,rebound_def,,,,,,,,,,,,
+2026-11-04_UNF,2026-11-04,North Florida,1,18:30,OPP,turnover,,,,,,,,,,,,
+2026-11-04_UNF,2026-11-04,North Florida,1,18:30,GT,steal,Player Three,,,,,,,,,,,
+2026-11-04_UNF,2026-11-04,North Florida,1,18:30,GT,sub_out,Player Four,,,,,,,,,,,
+2026-11-04_UNF,2026-11-04,North Florida,1,18:30,GT,sub_in,Player Six,,,,,,,,,,,
+2026-11-04_UNF,2026-11-04,North Florida,1,0:00,,period_end,,,,,,,,,,,,

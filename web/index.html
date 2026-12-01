@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GT Lineup Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+</head>
+<body>
+  <header class="top glass">
+    <div class="brand">
+      <div class="logo">GT</div>
+      <div>
+        <div class="title">Lineup Lab</div>
+        <div class="subtitle">Lineup Synergy &amp; Player Acclimatization · Men's Basketball</div>
+      </div>
+    </div>
+    <nav id="tabs">
+      <button data-tab="overview" class="active">Overview</button>
+      <button data-tab="lineups">Lineups</button>
+      <button data-tab="synergy">Synergy</button>
+      <button data-tab="newcomers">Newcomers</button>
+      <button data-tab="spacing">Spacing</button>
+      <button data-tab="gems">Hidden Gems</button>
+      <button data-tab="matchup">Matchup Engine</button>
+      <button data-tab="data">Data &amp; Tags</button>
+    </nav>
+    <button id="theme" class="icon-btn" title="Toggle theme">◐</button>
+  </header>
+
+  <main>
+    <!-- OVERVIEW -->
+    <section id="overview" class="tab active">
+      <div class="kpis" id="kpis"></div>
+      <div class="grid two">
+        <div class="card glass"><h3>Lineup landscape</h3><p class="hint">Each bubble is a 5-man unit. X = minutes together, Y = Adjusted Net (ridge-expected + shrunk synergy). Gold = hidden-gem candidates.</p><div id="landscape" class="chart tall"></div></div>
+        <div class="card glass"><h3>Individual impact (ridge model)</h3><p class="hint">Points per 100 possessions a player adds on offense / saves on defense, opponent-adjusted.</p><div id="impact" class="chart tall"></div></div>
+      </div>
+      <div id="banner" class="card glass banner"></div>
+    </section>
+
+    <!-- LINEUPS -->
+    <section id="lineups" class="tab">
+      <div class="card glass filters">
+        <label>Situation <select id="f-situation"></select></label>
+        <label>Opp. defense <select id="f-defense"><option value="">All</option><option value="zone">Any zone</option><option value="man">Any man</option></select></label>
+        <label>Game <select id="f-game"><option value="">Season</option></select></label>
+        <label>Min poss <input id="f-minposs" type="number" value="30" min="0" step="10"></label>
+        <span class="hint" id="lineup-count"></span>
+      </div>
+      <div class="card glass"><div class="table-wrap"><table id="lineup-table"></table></div></div>
+    </section>
+
+    <!-- SYNERGY -->
+    <section id="synergy" class="tab">
+      <div class="grid two">
+        <div class="card glass"><h3>2-man synergy matrix</h3><p class="hint">Net points per 100 the pair adds <b>beyond</b> both players' individual impact (interaction term in the ridge model). Hover for sample size.</p><div id="pair-heat" class="chart square"></div></div>
+        <div class="card glass"><h3>Best &amp; worst pairings</h3><p class="hint"><b>Apart</b> = share of the pair's minutes played without each other. Low apart share → hard to separate pair chemistry from individual talent.</p><div class="table-wrap"><table id="pair-table"></table></div></div>
+      </div>
+    </section>
+
+    <!-- NEWCOMERS -->
+    <section id="newcomers" class="tab">
+      <div class="card glass filters">
+        <label>Player <select id="nc-player"></select></label>
+        <label><input type="checkbox" id="nc-only" checked> Newcomers only</label>
+      </div>
+      <div class="cards" id="nc-cards"></div>
+      <div class="grid two">
+        <div class="card glass"><h3>+/- trajectory</h3><div id="nc-pm" class="chart"></div></div>
+        <div class="card glass"><h3>Turnovers per 100 (rolling 3)</h3><div id="nc-tov" class="chart"></div></div>
+        <div class="card glass"><h3>Defensive rotation grade (tagged)</h3><div id="nc-def" class="chart"></div></div>
+        <div class="card glass"><h3>Who they elevate</h3><p class="hint">Returner's net rating with this newcomer on the floor vs. without.</p><div class="table-wrap"><table id="nc-elev"></table></div></div>
+      </div>
+    </section>
+
+    <!-- SPACING -->
+    <section id="spacing" class="tab">
+      <div class="card glass filters">
+        <label class="grow">Lineup <select id="sp-lineup"></select></label>
+        <label>Compare <select id="sp-compare"><option value="">— none —</option></select></label>
+      </div>
+      <div class="grid two">
+        <div class="card glass"><h3 id="sp-title">Shot map</h3><div id="sp-court" class="chart court"></div><div id="sp-stats" class="mini-stats"></div></div>
+        <div class="card glass"><h3>Shot diet by zone</h3><div id="sp-zones" class="chart"></div><h3>Points per shot by zone</h3><div id="sp-pps" class="chart"></div></div>
+      </div>
+    </section>
+
+    <!-- GEMS -->
+    <section id="gems" class="tab">
+      <div class="card glass"><h3>Hidden gems</h3><p class="hint">Low-minute units beating their expected rating. Ranked by Adjusted Net + Synergy — already shrunk for small samples, so these aren't just hot streaks. Worth a longer look in practice / non-con.</p><div class="cards" id="gem-cards"></div></div>
+    </section>
+
+    <!-- MATCHUP -->
+    <section id="matchup" class="tab">
+      <div class="grid side">
+        <div class="card glass">
+          <h3>Opponent profile</h3>
+          <select id="mu-profile"></select>
+          <div id="mu-weights"></div>
+          <h3>Constraints</h3>
+          <label class="row">Min shooters (33%+ 3P) <input type="number" id="mu-shooters" value="2" min="0" max="5"></label>
+          <label class="row">Min guards <input type="number" id="mu-guards" value="1" min="0" max="5"></label>
+          <label class="row">Max bigs <input type="number" id="mu-bigs" value="2" min="0" max="5"></label>
+          <button id="mu-run" class="primary">Simulate lineups</button>
+          <p class="hint">Scores every legal 5-man combo — including ones GT hasn't played — from player impact + profile fit. "Observed" shows real possessions when the unit has played.</p>
+        </div>
+        <div class="card glass"><h3>Recommended units</h3><div class="table-wrap"><table id="mu-table"></table></div></div>
+      </div>
+    </section>
+
+    <!-- DATA -->
+    <section id="data" class="tab">
+      <div class="grid two">
+        <div class="card glass">
+          <h3>Tag opponent defense</h3>
+          <p class="hint">Student assistants: log when the opponent changes scheme. Takes effect from that clock time until the next tag.</p>
+          <form id="tag-form" class="form">
+            <label>Game <select name="game_id" id="tag-game"></select></label>
+            <label>Half/OT <select name="period"><option value="1">1st</option><option value="2">2nd</option><option value="3">OT1</option><option value="4">OT2</option></select></label>
+            <label>Clock <input name="clock" placeholder="12:31" required pattern="\d{1,2}:\d{2}"></label>
+            <label>Scheme <select name="scheme" id="tag-scheme"></select></label>
+            <label>Tagged by <input name="tagged_by" placeholder="initials"></label>
+            <button class="primary">Add tag</button>
+          </form>
+          <div class="table-wrap"><table id="tag-table"></table></div>
+        </div>
+        <div class="card glass">
+          <h3>Load play-by-play</h3>
+          <form id="upload-form" class="form">
+            <label>Format <select name="fmt"><option value="canonical">Canonical CSV</option><option value="ncaa_text">NCAA text CSV</option></select></label>
+            <label>Game ID <input name="game_id" placeholder="2026-11-04_UNF (NCAA text only)"></label>
+            <label>Opponent <input name="opponent"></label>
+            <label>Date <input name="game_date" type="date"></label>
+            <label>File <input name="file" type="file" accept=".csv" required></label>
+            <button class="primary">Upload &amp; rebuild</button>
+          </form>
+          <div id="upload-result" class="hint"></div>
+          <h3>Context tag coverage</h3><div class="table-wrap"><table id="tagcount-table"></table></div>
+          <h3>Data-quality notes</h3><ul id="issues" class="issues"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer>Possession-based ratings per 100. Synthetic demo data until real play-by-play is loaded.</footer>
+  <script src="/static/app.js"></script>
+</body>
+</html>
