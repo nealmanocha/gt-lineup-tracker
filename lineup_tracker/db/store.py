@@ -42,11 +42,21 @@ class Store:
     # ------------------------------------------------------------ loading
     def upsert_roster(self, roster: pd.DataFrame):
         cols = ["player", "number", "position", "status", "class", "height_in"]
-        r = roster.reindex(columns=cols)
+        r = roster.reindex(columns=cols).astype(object)
+        r["number"] = [int(x) if pd.notna(x) else None for x in r["number"]]
         self.con.executemany(
             f"INSERT OR REPLACE INTO players ({','.join(cols)}) VALUES ({','.join('?' * len(cols))})",
             r.astype(object).where(r.notna(), None).itertuples(index=False, name=None))
         self.con.commit()
+
+    def replace_roster(self, roster: pd.DataFrame):
+        self.con.execute("DELETE FROM players")
+        self.upsert_roster(roster)
+
+    def delete_games(self, source: str) -> int:
+        n = self.con.execute("DELETE FROM games WHERE source = ?", (source,)).rowcount
+        self.con.commit()
+        return n
 
     def load_events(self, events: pd.DataFrame, games: pd.DataFrame | None = None, source: str = "csv"):
         """Insert (or replace) every game present in a canonical event frame."""

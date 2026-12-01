@@ -21,6 +21,42 @@ def build(store: Store) -> list[str]:
     return res.issues
 
 
+def update_real_data(store: Store, season: int | None = None, cache_dir=None, log=print,
+                     team_id: str = "59") -> dict:
+    """Pull the official GT roster + every completed game from ESPN, then rebuild.
+
+    Safe to run any time: games already loaded are refreshed, new ones added, and
+    the synthetic demo season (if present) is removed so the two never mix.
+    """
+    from .parser.espn import box_check, fetch_game, fetch_schedule, game_to_events
+    from .parser.gt_roster import current_season_end_year, fetch_roster, season_label
+
+    season = season or current_season_end_year()
+    roster = fetch_roster(season)
+    removed = store.delete_games("synthetic")
+    store.replace_roster(roster)
+    log(f"roster {season_label(season)}: {len(roster)} players "
+        f"({(roster.status == 'returner').sum()} returners, {(roster.status == 'transfer').sum()} transfers, "
+        f"{(roster.status == 'freshman').sum()} freshmen)" + (" · removed demo data" if removed else ""))
+    sch = fetch_schedule(season, team_id)
+    done = sch[sch.completed]
+    mismatches = []
+    for g in done.itertuples():
+        raw = fetch_game(g.event_id, cache_dir)
+        ev = game_to_events(raw, roster, team_id)
+        bc = box_check(raw, ev, team_id)
+        ok = bc["final"] == bc["parsed"]
+        if not ok:
+            mismatches.append(g.date)
+        log(f"  {g.date} vs {g.opponent:<18} {bc['final']['GT']}-{bc['final']['OPP']} {'✓' if ok else '✗ ' + str(bc['parsed'])}")
+        store.load_events(ev, pd.DataFrame([{"game_id": ev.game_id.iloc[0], "opponent": g.opponent,
+                                             "game_date": g.date, "venue": g.venue}]), source="espn")
+    issues = build(store)
+    log(f"{len(done)} games loaded, {len(sch) - len(done)} still to play · {len(issues)} data-quality notes")
+    return {"season": season_label(season), "games": len(done), "remaining": len(sch) - len(done),
+            "players": len(roster), "score_mismatches": mismatches, "issues": len(issues)}
+
+
 class Season:
     """Read-side cache of everything the dashboard needs. Rebuild after new data."""
 

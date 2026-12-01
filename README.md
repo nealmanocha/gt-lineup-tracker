@@ -2,22 +2,32 @@
 
 Georgia Tech Men's Basketball analytics platform. It turns play-by-play into **5-man lineup efficiency**, isolates **lineup synergy** from individual talent, tracks how **transfers and freshmen acclimate** to GT's scheme, and suggests units for an upcoming opponent's style.
 
-> ⚠️ The repo ships with a **synthetic demo season** (made-up players, simulated games) so everything runs before real data is loaded. Nothing in `data/sample/` is actual GT data.
+> The dashboard runs on **real GT data** (official roster + ESPN play-by-play), fetched automatically. The repo also includes a **synthetic demo season** with made-up players (`lineup-tracker demo`, `data/sample/`) used by the tests — nothing in it is actual GT data.
 
 ---
 
 ## Quick start
 
 ```bash
-git clone <this repo> && cd gt-lineup-tracker
+git clone https://github.com/nealmanocha/gt-lineup-tracker && cd gt-lineup-tracker
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 
-lineup-tracker demo        # load the synthetic season into data/lineups.db
-lineup-tracker report      # top lineups / pairs / hidden gems in the terminal
 lineup-tracker serve       # dashboard → http://127.0.0.1:8000
-pytest                     # 17 tests, ~7s
 ```
+
+That's it. On first run it pulls the **current Georgia Tech roster** from ramblinwreck.com and **every completed game** from ESPN's public play-by-play, so everyone sees the real team with no CSV files to set up. Click **↻ Update games** in the dashboard (or run `lineup-tracker update`) after each game.
+
+Other commands:
+
+```bash
+lineup-tracker update      # refresh roster + games (add --season 2027 for a specific season)
+lineup-tracker report      # top lineups / pairs / hidden gems in the terminal
+lineup-tracker demo        # swap in the synthetic demo season (made-up players) for testing
+pytest                     # tests
+```
+
+How the roster is built: names, numbers, heights, positions and class come from the official roster page; **returner / transfer / freshman** is inferred by comparing with last season's roster page.
 
 ## Project status
 

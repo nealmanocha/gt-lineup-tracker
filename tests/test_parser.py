@@ -121,3 +121,19 @@ def test_ncaa_text_lines():
     ft = parse_line("SMITH,JOHN missed Free Throw 2 of 2")
     assert ft["event_type"] == "ft_missed" and ft["ft_num"] == 2 and ft["ft_of"] == 2
     assert parse_line("something weird happened") == "UNPARSED"
+
+
+def test_roster_page_parsing():
+    from lineup_tracker.parser.gt_roster import _bucket, current_season_end_year, parse_roster_html
+    from datetime import date
+    card = ('<a class="roster-card-item__title-link" data-testid="roster-card-item-link">{n}</a>'
+            '<span>{h}</span><span>{w} lbs</span><span>{c}</span><span>{p}</span><span>#{num}</span>')
+    page = '<div class="roster-players__group">' + "".join(
+        card.format(n=n, h=h, w=w, c=c, p=p, num=num) for n, h, w, c, p, num in [
+            ("Colby Garland", "6′1″", 195, "Senior", "Guard", 1),
+            ("Jackson McVey", "7′1″", 250, "Sophomore", "Center", 30)]) + "</div>"
+    df = parse_roster_html(page)
+    assert list(df.player) == ["Colby Garland", "Jackson McVey"]
+    assert list(df.height_in) == [73, 85] and list(df.number) == [1, 30]
+    assert _bucket("Forward", 79) == "W" and _bucket("Forward", 82) == "B" and _bucket("Guard/Forward", 78) == "W"
+    assert current_season_end_year(date(2026, 12, 1)) == 2027 and current_season_end_year(date(2027, 3, 1)) == 2027

@@ -344,6 +344,15 @@ $("#upload-form").onsubmit = async (e) => {
   } catch (err) { $("#upload-result").textContent = "Error: " + err.message; }
 };
 function invalidate() { NC = null; }
+$("#refresh").onclick = async (e) => {
+  const b = e.currentTarget; b.disabled = true; b.textContent = "↻ Updating…";
+  try {
+    const r = await api("/api/refresh", { method: "POST" });
+    b.textContent = `✓ ${r.games} games`;
+    invalidate(); $("#mu-profile").innerHTML = ""; await boot();
+  } catch (err) { b.textContent = "↻ Update failed"; alert(err.message); }
+  setTimeout(() => { b.textContent = "↻ Update games"; b.disabled = false; }, 4000);
+};
 
 // ------------------------------------------------------------------ boot
 async function boot() {

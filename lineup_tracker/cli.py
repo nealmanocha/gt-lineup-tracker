@@ -1,6 +1,7 @@
 """Command line entry point.
 
-    lineup-tracker demo                 # load the synthetic sample season and build
+    lineup-tracker update               # pull the real GT roster + every completed game (default)
+    lineup-tracker demo                 # load the synthetic sample season instead
     lineup-tracker load events.csv      # load canonical event CSV(s)
     lineup-tracker load-ncaa raw.csv --game-id 2026-11-04_UNF --opponent "North Florida"
     lineup-tracker load-espn --season 2027 --roster data/real/roster.csv   # all completed GT games from ESPN
@@ -20,6 +21,7 @@ from pathlib import Path
 import pandas as pd
 
 DEFAULT_DB = os.environ.get("LINEUP_DB", str(Path(__file__).resolve().parent.parent / "data" / "lineups.db"))
+CACHE = str(Path(DEFAULT_DB).parent / "real" / "raw")
 
 
 def main(argv=None):
@@ -27,6 +29,8 @@ def main(argv=None):
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--db", default=DEFAULT_DB)
     sub = ap.add_subparsers(dest="cmd", required=True)
+    u = sub.add_parser("update", help="fetch the official GT roster and all completed games from ESPN")
+    u.add_argument("--season", type=int, help="year the season ends (default: current season)")
     d = sub.add_parser("demo"); d.add_argument("--seed", type=int, default=7)
     d.add_argument("--export", help="also write sample CSVs to this folder")
     l = sub.add_parser("load"); l.add_argument("paths", nargs="+")
@@ -52,13 +56,28 @@ def main(argv=None):
     if a.cmd == "serve":
         import uvicorn
         os.environ["LINEUP_DB"] = a.db
+        st = Store(a.db)
+        if st.games().empty:
+            print("No data yet — loading the real Georgia Tech season (first run only)…")
+            try:
+                from .pipeline import update_real_data
+                update_real_data(st, cache_dir=CACHE)
+            except Exception as exc:  # offline etc. — still start the server
+                print(f"Couldn't fetch real data ({exc}). Run `lineup-tracker update` when online, "
+                      f"or `lineup-tracker demo` for the synthetic season.")
+        print(f"Dashboard → http://{a.host}:{a.port}")
         uvicorn.run("lineup_tracker.api:app", host=a.host, port=a.port)
         return
 
     st = Store(a.db)
-    if a.cmd == "demo":
+    if a.cmd == "update":
+        from .pipeline import update_real_data
+        update_real_data(st, a.season, cache_dir=CACHE)
+    elif a.cmd == "demo":
         from .sample import generate
         ev, _, roster, games = generate(seed=a.seed)
+        st.delete_games("espn")
+        st.replace_roster(roster)
         if a.export:
             out = Path(a.export); out.mkdir(parents=True, exist_ok=True)
             ev.to_csv(out / "events.csv", index=False)
@@ -84,9 +103,12 @@ def main(argv=None):
         _report_build(build(st))
     elif a.cmd == "load-espn":
         from .parser.espn import box_check, fetch_game, fetch_schedule, game_to_events
-        roster = pd.read_csv(a.roster) if a.roster else st.roster()
         if a.roster:
-            st.upsert_roster(roster)
+            roster = pd.read_csv(a.roster)
+        else:
+            from .parser.gt_roster import fetch_roster
+            roster = fetch_roster(a.season)
+        st.replace_roster(roster)
         sch = fetch_schedule(a.season, a.team_id)
         done = sch[sch.completed]
         games = []

@@ -200,6 +200,19 @@ async def upload(file: UploadFile = File(...), fmt: str = Form("canonical"), gam
             "issues": store().issues()[:50]}
 
 
+@app.post("/api/refresh")
+def refresh_real():
+    """Pull the latest roster + completed games from ramblinwreck.com / ESPN."""
+    from .pipeline import update_real_data
+    log: list[str] = []
+    try:
+        res = update_real_data(store(), cache_dir=str(Path(DB_PATH).parent / "real" / "raw"), log=log.append)
+    except Exception as e:
+        raise HTTPException(502, f"couldn't reach the data source: {e}")
+    _state.pop("season", None)
+    return {**res, "log": log}
+
+
 @app.post("/api/rebuild")
 def rebuild():
     refresh()
