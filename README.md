@@ -43,6 +43,7 @@ pytest                     # 17 tests, ~7s
 ### 1. Play-by-play ingestion (`parser/`)
 
 * **`events.py`** — one canonical event schema every source is converted into (documented at the top of the file; see `data/templates/canonical_events_template.csv`).
+* **`espn.py`** — adapter for ESPN's public game JSON (subs, coordinates, assists, box-score starters). Names are matched to the roster sheet's spelling.
 * **`ncaa_text.py`** — adapter for NCAA two-column text play-by-play (`"SMITH,JOHN made Three Point Jumper"`). Patterns are a list you can extend; lines that match nothing are returned for review instead of silently dropped.
 * **`possessions.py`** — walks each game and tracks the GT five on the floor:
   * Subs logged at the same clock as free throws are applied **after** the trip, so the shooting unit gets credit.
@@ -96,6 +97,16 @@ For every player, game by game: minutes, on-court +/- and net, TOV per 100, **TO
 * **Matchup engine:** scores every legal 5-man combination, including ones that have **never played**, from player impact + an opponent profile (`interior`, `perimeter`, `zone`, `press`, `balanced`). Weights are adjustable sliders, with constraints for minimum shooters, guards, and max bigs.
 
 ## Loading real data
+
+**Fastest path — ESPN play-by-play (includes substitutions, shot locations, assists, starters):**
+
+```bash
+lineup-tracker load-espn --season 2027 --roster data/real/roster.csv   # every completed 2026-27 GT game
+```
+
+It checks each game's parsed score against the official final and prints ✓/✗. Re-run it after each game; raw JSON is cached in `data/real/raw/` (gitignored, along with the rest of `data/real/`).
+
+Other sources:
 
 ```bash
 lineup-tracker roster data/templates/roster_template.csv            # status: returner | transfer | freshman

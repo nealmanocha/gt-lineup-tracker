@@ -84,6 +84,7 @@ def summary():
         "situations": list(FILTERS), "schemes": sorted(VALID_SCHEMES),
         "profiles": list(PROFILES), "game_list": clean(S.games),
         "roster": clean(S.roster),
+        "sources": sorted(set(S.games.source.dropna())),
     })
 
 

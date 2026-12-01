@@ -3,6 +3,7 @@
     lineup-tracker demo                 # load the synthetic sample season and build
     lineup-tracker load events.csv      # load canonical event CSV(s)
     lineup-tracker load-ncaa raw.csv --game-id 2026-11-04_UNF --opponent "North Florida"
+    lineup-tracker load-espn --season 2027 --roster data/real/roster.csv   # all completed GT games from ESPN
     lineup-tracker roster roster.csv    # load/refresh roster (player,number,position,status,class,height_in)
     lineup-tracker tag 2026-11-04_UNF 1 12:31 zone_23 --by "Jordan"
     lineup-tracker build                # re-derive possessions/stints/tags
@@ -31,6 +32,11 @@ def main(argv=None):
     l = sub.add_parser("load"); l.add_argument("paths", nargs="+")
     n = sub.add_parser("load-ncaa"); n.add_argument("path"); n.add_argument("--game-id", required=True)
     n.add_argument("--opponent", default=""); n.add_argument("--date", default="")
+    e = sub.add_parser("load-espn", help="load every completed game for a season from ESPN")
+    e.add_argument("--season", type=int, required=True, help="year the season ends, e.g. 2027 for 2026-27")
+    e.add_argument("--roster", help="roster CSV to load first (names are matched to it)")
+    e.add_argument("--team-id", default="59", help="ESPN team id (Georgia Tech = 59)")
+    e.add_argument("--cache", default=str(Path(DEFAULT_DB).parent / "real" / "raw"))
     r = sub.add_parser("roster"); r.add_argument("path")
     t = sub.add_parser("tag"); t.add_argument("game_id"); t.add_argument("period", type=int)
     t.add_argument("clock"); t.add_argument("scheme"); t.add_argument("--by", default="")
@@ -76,6 +82,25 @@ def main(argv=None):
         if len(un):
             print(un.head(20).to_string(index=False))
         _report_build(build(st))
+    elif a.cmd == "load-espn":
+        from .parser.espn import box_check, fetch_game, fetch_schedule, game_to_events
+        roster = pd.read_csv(a.roster) if a.roster else st.roster()
+        if a.roster:
+            st.upsert_roster(roster)
+        sch = fetch_schedule(a.season, a.team_id)
+        done = sch[sch.completed]
+        games = []
+        for g in done.itertuples():
+            raw = fetch_game(g.event_id, a.cache)
+            ev = game_to_events(raw, roster if len(roster) else None, a.team_id)
+            bc = box_check(raw, ev, a.team_id)
+            ok = "✓" if bc["final"] == bc["parsed"] else f"✗ parsed {bc['parsed']}"
+            print(f"{g.date} vs {g.opponent:<18} final {bc['final']['GT']}-{bc['final']['OPP']} {ok}")
+            games.append({"game_id": ev.game_id.iloc[0], "opponent": g.opponent, "game_date": g.date,
+                          "venue": g.venue})
+            st.load_events(ev, pd.DataFrame(games[-1:]), source="espn")
+        print(f"loaded {len(done)} completed games ({len(sch) - len(done)} still to play)")
+        _report_build(build(st))
     elif a.cmd == "roster":
         st.upsert_roster(pd.read_csv(a.path))
         print("roster updated")
@@ -88,8 +113,8 @@ def main(argv=None):
         S = Season(st)
         pd.set_option("display.width", 200)
         cols = ["poss", "minutes", "ortg", "drtg", "net", "synergy", "adj_net"]
-        print("\nTop lineups (100+ poss) by Adjusted Net\n" +
-              S.lineups(min_poss=100).sort_values("adj_net", ascending=False)[cols].head(10).round(1).to_string())
+        print("\nTop lineups (40+ poss) by Adjusted Net\n" +
+              S.lineups(min_poss=40).sort_values("adj_net", ascending=False)[cols].head(10).round(1).to_string())
         print("\nBest 2-man synergy\n" + S.pairs.sort_values("synergy", ascending=False)
               [["player_a", "player_b", "poss", "synergy", "apart_share"]].head(8).round(2).to_string(index=False))
         print("\nHidden gems\n" + S.hidden_gems()[["minutes", "poss", "net", "adj_net"]].head(5).round(1).to_string())

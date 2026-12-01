@@ -351,6 +351,10 @@ async function boot() {
   S.roster = sum.roster || [];
   S.newcomers = new Set(S.roster.filter((r) => r.status && r.status !== "returner").map((r) => r.player));
   PROFILES = sum.profiles || [];
+  const src = sum.sources || [];
+  $("#footer").textContent = "Possession-based ratings per 100. " + (src.includes("synthetic")
+    ? "Showing the SYNTHETIC demo season — not real players or games."
+    : `Data: ${src.map((s) => (s === "espn" ? "ESPN play-by-play" : s)).join(", ")} · ${sum.games} games.`);
   $("#f-situation").innerHTML = (sum.situations || []).map((s) => `<option value="${s}">${s}</option>`).join("");
   const schemes = sum.schemes || [];
   $("#f-defense").innerHTML = `<option value="">All</option><option value="zone">Any zone</option><option value="man">Any man</option>` + schemes.map((s) => `<option>${s}</option>`).join("");
