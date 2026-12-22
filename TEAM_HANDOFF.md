@@ -23,3 +23,10 @@ independently establish lineup reconstruction accuracy.
 
 Early-season lineup ratings and player on/off comparisons should be
 interpreted cautiously due to limited sample sizes and confounding factors.
+
+## Local Development and Validation
+
+- Install dependencies using pip install -e ".[dev]".
+- Launch the dashboard using lineup-tracker serve.
+- Refresh completed games using lineup-tracker update.
+- Run pytest to validate the implementation.
