@@ -135,12 +135,38 @@ def summarize(rows: pd.DataFrame, prior_poss: float) -> dict:
     }
 
 
-def lineup_synergy(model: PlayerModel, prior_poss: float = 150, min_poss: int = 0) -> pd.DataFrame:
+def lineup_synergy(model: PlayerModel, prior_poss: float = 150, min_poss: int = 0,
+                   possessions: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Summarize synergy using season-wide player estimates and selected possessions.
+
+    For filtered views, retain the season model but calculate expected points,
+    observed points and shrinkage using only possessions in the selected context.
+    """
+    stints = model.stints
+    if possessions is not None:
+        stints = stint_table(possessions)
+        keys = ["game_id", "stint_id", "lineup_id"]
+        # Each stint's expected scoring rate is fixed by its players and game.
+        rates = model.stints[keys].copy()
+        for pts, count in (("pts_for", "poss_off"), ("pts_against", "poss_def")):
+            rates[f"rate_{pts}"] = model.stints[f"x_{pts}"].div(
+                model.stints[count].replace(0, np.nan))
+        stints = stints.merge(rates, on=keys, how="left", validate="one_to_one")
+        for pts, count in (("pts_for", "poss_off"), ("pts_against", "poss_def")):
+            rate = stints[f"rate_{pts}"]
+            if (rate.isna() & stints[count].gt(0)).any():
+                raise ValueError("Selected possessions are missing season-model predictions")
+            stints[f"x_{pts}"] = rate.fillna(0) * stints[count]
+
     out = []
-    for lid, rows in model.stints.groupby("lineup_id"):
+    for lid, rows in stints.groupby("lineup_id"):
         s = summarize(rows, prior_poss)
         if s and s["poss"] >= min_poss:
             out.append({"lineup_id": lid, **s})
+    if not out:
+        columns = ["poss", "ortg", "drtg", "net", "x_net", "synergy_raw", "synergy",
+                   "synergy_off", "synergy_def", "adj_net", "net_lo", "net_hi", "confidence"]
+        return pd.DataFrame(columns=columns, index=pd.Index([], name="lineup_id"), dtype=float)
     return pd.DataFrame(out).set_index("lineup_id").sort_values("adj_net", ascending=False)
 
 

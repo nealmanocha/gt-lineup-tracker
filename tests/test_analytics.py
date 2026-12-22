@@ -1,8 +1,11 @@
+import numpy as np
 import pytest
+from pandas.testing import assert_frame_equal
 from fastapi.testclient import TestClient
 
 from lineup_tracker.db.store import Store
 from lineup_tracker.pipeline import Season, build
+from lineup_tracker.metrics.synergy import lineup_synergy
 from lineup_tracker.sample import HIDDEN_GEM, generate
 
 
@@ -45,6 +48,38 @@ def test_filters(season):
     clutch = season.lineups(situation="clutch")
     assert zone.poss.sum() < season.lineups().poss.sum()
     assert clutch.poss.sum() > 0
+
+
+
+@pytest.mark.parametrize("filters", [
+    {"situation": "clutch"},
+    {"defense": "zone"},
+])
+def test_filtered_synergy_uses_selected_possessions(season, filters):
+    rows = season.lineups(**filters)
+    valid = rows.dropna(subset=["adj_net"])
+    assert not valid.empty
+    weight = valid.poss / (valid.poss + 150)
+    np.testing.assert_allclose(valid.confidence, weight)
+    np.testing.assert_allclose(valid.synergy, (valid.net - valid.x_net) * weight)
+    np.testing.assert_allclose(valid.adj_net, valid.x_net + valid.synergy)
+    one_sided = rows.poss_off.eq(0) | rows.poss_def.eq(0)
+    assert rows.loc[one_sided, "adj_net"].isna().all()
+
+
+def test_filtered_synergy_full_season_equivalence(season):
+    assert_frame_equal(
+        lineup_synergy(season.model, possessions=season.poss),
+        season.lineup_syn,
+        check_exact=False, rtol=1e-10, atol=1e-10,
+    )
+
+
+def test_filtered_synergy_empty_context(season):
+    rows = season.lineups(defense="not-a-scheme")
+    assert rows.empty
+    assert "adj_net" in rows.columns
+
 
 
 def test_matchup_respects_constraints(season):

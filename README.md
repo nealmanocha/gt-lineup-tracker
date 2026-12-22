@@ -71,6 +71,8 @@ Raw lineup net rating mixes *how good the players are* with *how well they fit*.
 3. **Synergy** = actual net − xNet, **shrunk by sample size**: `synergy × n / (n + 150)`.
 4. **Adj Net** = xNet + shrunk synergy — the best estimate of the unit's true net rating.
 
+When filtering lineups by game, situation or defense, the system retains season-wide player estimates but recalculates expected and observed ratings and shrinkage for the selected possessions. Net synergy is unavailable when the selection contains only offensive or only defensive possessions.
+
 **2-man synergy** refits the model with an interaction term for the pair (`1` when both are on), so a pair is only credited for what it does *beyond* both players' individual impact. `apart_share` reports how often they play separately; pairs that are almost always together (e.g. two starters) can't be cleanly separated — treat those with caution.
 
 ### 3. Database & context tagging (`db/`)

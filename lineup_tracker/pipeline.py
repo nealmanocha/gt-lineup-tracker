@@ -117,7 +117,8 @@ class Season:
         p = apply_filters(self.poss, situation, defense, games)
         unfiltered = situation == "all" and not defense and not games
         lr = lineup_ratings(p, self.stints if unfiltered else None, min_poss=min_poss)
-        return lr.join(self.lineup_syn[["x_net", "synergy", "adj_net", "net_lo", "net_hi", "confidence"]],
+        synergy = self.lineup_syn if unfiltered else lineup_synergy(self.model, possessions=p)
+        return lr.join(synergy[["x_net", "synergy", "adj_net", "net_lo", "net_hi", "confidence"]],
                        how="left")
 
     def players(self) -> pd.DataFrame:
